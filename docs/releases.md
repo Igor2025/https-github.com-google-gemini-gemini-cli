@@ -6,9 +6,9 @@ We will follow https://semver.org/ as closely as possible but will call out when
 
 Each Tuesday ~2000 UTC new Stable and Preview releases will be cut. The promotion flow is:
 
-- Code is commited to main and pushed each night to nightly
+- Code is committed to main and pushed each night to nightly
 - After no more than 1 week on main, code is promoted to the `preview` channel
-- After 1 week the most recent `preview` channel is promoted to `stable` cannel
+- After 1 week the most recent `preview` channel is promoted to `stable` channel
 - Patch fixes will be produced against both `preview` and `stable` as needed, with the final 'patch' version number incrementing each time.
 
 ### Preview
@@ -322,10 +322,12 @@ Here are the key stages:
 This stage happens _after_ the NPM publish and creates the single-file executable that enables `npx` usage directly from the GitHub repository.
 
 1.  **The JavaScript Bundle is Created:**
+
     - **What happens:** The built JavaScript from both `packages/core/dist` and `packages/cli/dist`, along with all third-party JavaScript dependencies, are bundled by `esbuild` into a single, executable JavaScript file (e.g., `gemini.js`). The `node-pty` library is excluded from this bundle as it contains native binaries.
     - **Why:** This creates a single, optimized file that contains all the necessary application code. It simplifies execution for users who want to run the CLI without a full `npm install`, as all dependencies (including the `core` package) are included directly.
 
 2.  **The `bundle` Directory is Assembled:**
+
     - **What happens:** A temporary `bundle` folder is created at the project root. The single `gemini.js` executable is placed inside it, along with other essential files.
     - **File movement:**
       - `gemini.js` (from esbuild) -> `bundle/gemini.js`
