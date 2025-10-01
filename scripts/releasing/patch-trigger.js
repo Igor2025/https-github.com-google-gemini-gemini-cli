@@ -80,13 +80,19 @@ async function main() {
   console.log(`Processing patch trigger for branch: ${headRef}`);
 
   // Extract base version and channel from hotfix branch name
+  // New NEW format: hotfix/v0.5.3/v0.5.4/preview/cherry-pick-abc -> v0.5.4 and preview
   // New format: hotfix/v0.5.3/preview/cherry-pick-abc -> v0.5.3 and preview
   // Old format: hotfix/v0.5.3/cherry-pick-abc -> v0.5.3 and stable (default)
   const parts = headRef.split('/');
   const version = parts[1];
   let channel = 'stable'; // default for old format
 
-  if (parts.length >= 4 && (parts[2] === 'stable' || parts[2] === 'preview')) {
+  if (parts.length >= 5 && (parts[3] === 'stable' || parts[3] === 'preview')) {
+    channel = parts[3];
+  } else if (
+    parts.length >= 4 &&
+    (parts[2] === 'stable' || parts[2] === 'preview')
+  ) {
     // New format with explicit channel
     channel = parts[2];
   } else if (context.eventName === 'workflow_dispatch') {
@@ -134,15 +140,30 @@ async function main() {
       console.log('Looking for original PR using search...');
       const { execFileSync } = await import('node:child_process');
 
+      // Split search string into searchArgs to prevent triple escaping on the quoted filters
+      const searchArgs =
+        `repo:${context.repo.owner}/${context.repo.repo} is:pr in:comments "Patch PR Created" "${headRef}"`.split(
+          ' ',
+        );
+      console.log('Search args:', searchArgs);
       // Use gh CLI to search for PRs with comments referencing the hotfix branch
-      const query = `repo:${context.repo.owner}/${context.repo.repo} is:pr is:all in:comments "Patch PR Created" "${headRef}"`;
-
       const result = execFileSync(
         'gh',
-        ['search', 'prs', '--json', 'number,title', '--limit', '1', query],
+        [
+          'search',
+          'prs',
+          '--json',
+          'number,title',
+          '--limit',
+          '1',
+          ...searchArgs,
+        ],
         {
           encoding: 'utf8',
-          env: { ...process.env, GH_TOKEN: process.env.GITHUB_TOKEN },
+          env: {
+            ...process.env,
+            GH_TOKEN: process.env.GITHUB_TOKEN,
+          },
         },
       );
 
